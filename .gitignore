@@ -1,0 +1,7 @@
+# локальные тестовые артефакты — на сайт не нужны
+test_images/
+__pycache__/
+*.pyc
+.claude/
+shot_*.png
+test_stderr.log

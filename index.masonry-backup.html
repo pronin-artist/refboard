@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Рефборд — доска референсов</title>
+<style>
+  :root {
+    --bg: #121212;
+    --panel: #1c1c1c;
+    --panel-2: #242424;
+    --border: #2e2e2e;
+    --text: #e8e8e8;
+    --muted: #8a8a8a;
+    --accent: #6c7bff;
+    --danger: #dc5050;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1500px; margin: 0 auto; padding: 22px 22px 60px; }
+
+  header h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: 0.2px; }
+  header p { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
+
+  /* ---------- dropzone ---------- */
+  .dropzone {
+    margin-top: 18px;
+    border: 1.5px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 26px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .18s, background .18s;
+    background: var(--panel);
+  }
+  .dropzone:hover { border-color: #3c3c3c; }
+  .dropzone.drag { border-color: var(--accent); background: #1e2030; }
+  .dropzone .big { font-size: 15px; }
+  .dropzone .small { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .dropzone .accent { color: var(--accent); }
+
+  /* ---------- toolbar ---------- */
+  .toolbar {
+    margin-top: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+    align-items: center;
+  }
+  .search {
+    flex: 1 1 220px;
+    min-width: 180px;
+    position: relative;
+  }
+  .search input {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--text);
+    font-size: 14px;
+    padding: 9px 32px 9px 12px;
+    outline: none;
+  }
+  .search input:focus { border-color: var(--accent); }
+  .search .clr {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    font-size: 16px; line-height: 1; padding: 4px; display: none;
+  }
+  .search .clr:hover { color: var(--text); }
+
+  .count { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  .count b { color: var(--text); font-weight: 600; }
+
+  .clear-all {
+    background: none; border: 1px solid var(--border); color: var(--muted);
+    cursor: pointer; font-size: 13px; padding: 8px 12px; border-radius: 9px;
+    transition: color .15s, border-color .15s;
+  }
+  .clear-all:hover { color: var(--danger); border-color: var(--danger); }
+
+  /* ---------- filter chips ---------- */
+  .chips-block { margin-top: 14px; }
+  .chips-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .tag-chip {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    font-size: 13px; padding: 5px 11px; border-radius: 20px; cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .tag-chip:hover { border-color: #444; }
+  .tag-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tag-chip .cnt { color: var(--muted); margin-left: 5px; font-size: 12px; }
+  .tag-chip.active .cnt { color: rgba(255,255,255,.75); }
+
+  .color-chip {
+    width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+    border: 2px solid transparent; box-shadow: 0 0 0 1px var(--border);
+    transition: transform .12s, box-shadow .12s;
+    position: relative;
+  }
+  .color-chip:hover { transform: scale(1.1); }
+  .color-chip.active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+
+  /* ---------- masonry grid ---------- */
+  .grid {
+    margin-top: 22px;
+    column-gap: 16px;
+    column-width: 250px;
+  }
+  @media (max-width: 560px) { .grid { column-width: 160px; column-gap: 12px; } }
+
+  .card {
+    break-inside: avoid;
+    margin-bottom: 16px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    position: relative;
+    cursor: pointer;
+    animation: fadein .35s ease both;
+    transition: border-color .15s, transform .15s;
+  }
+  .card:hover { border-color: #444; transform: translateY(-2px); }
+  @keyframes fadein { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .card img { display: block; width: 100%; height: auto; }
+
+  .card .swatch {
+    position: absolute; top: 9px; left: 9px;
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.85);
+    box-shadow: 0 1px 4px rgba(0,0,0,.5);
+    pointer-events: none;
+  }
+  .card .remove {
+    position: absolute; top: 8px; right: 8px;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: rgba(0,0,0,.55); color: #fff; border: none; cursor: pointer;
+    font-size: 16px; line-height: 26px; text-align: center; padding: 0;
+    opacity: 0; transition: opacity .15s, background .15s;
+  }
+  .card:hover .remove { opacity: 1; }
+  .card .remove:hover { background: var(--danger); }
+
+  .card .tags {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    padding: 22px 9px 9px;
+    background: linear-gradient(transparent, rgba(0,0,0,.78));
+    display: flex; flex-wrap: wrap; gap: 5px;
+    opacity: 0; transition: opacity .15s;
+  }
+  .card:hover .tags { opacity: 1; }
+  .card .tags span {
+    background: rgba(255,255,255,.15); color: #fff; font-size: 11px;
+    padding: 2px 7px; border-radius: 10px; backdrop-filter: blur(2px);
+  }
+
+  /* ---------- empty state ---------- */
+  .empty { text-align: center; color: var(--muted); padding: 60px 20px; font-size: 15px; }
+
+  /* ---------- lightbox ---------- */
+  .lb {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(0,0,0,.85);
+    display: none; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .lb.open { display: flex; animation: fadein .2s ease both; }
+  .lb-inner {
+    display: flex; gap: 22px;
+    max-width: 1100px; width: 100%; max-height: 90vh;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+  }
+  .lb-img { flex: 1 1 auto; min-width: 0; background: #0c0c0c; display: flex; align-items: center; justify-content: center; }
+  .lb-img img { max-width: 100%; max-height: 90vh; object-fit: contain; display: block; }
+  .lb-side {
+    flex: 0 0 300px; padding: 22px; display: flex; flex-direction: column;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .lb-side h3 { margin: 0 0 16px; font-size: 16px; font-weight: 600; }
+  .lb-color { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .lb-color .sw { width: 44px; height: 44px; border-radius: 9px; box-shadow: 0 0 0 1px var(--border); }
+  .lb-color .hex { font-family: "SF Mono", Consolas, monospace; font-size: 14px; letter-spacing: .5px; }
+  .lb-color .hex small { display: block; color: var(--muted); font-size: 11px; letter-spacing: .3px; margin-top: 2px; }
+
+  .lb-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 9px; }
+  .lb-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; min-height: 8px; }
+  .lb-tags .t {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    font-size: 13px; padding: 4px 9px; border-radius: 14px; display: flex; align-items: center; gap: 6px;
+  }
+  .lb-tags .t button { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; padding: 0; line-height: 1; }
+  .lb-tags .t button:hover { color: var(--danger); }
+  .lb-tags .none { color: var(--muted); font-size: 13px; }
+
+  .tag-input {
+    width: 100%; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 9px; color: var(--text); font-size: 14px; padding: 9px 12px; outline: none;
+  }
+  .tag-input:focus { border-color: var(--accent); }
+  .tag-hint { color: var(--muted); font-size: 12px; margin-top: 7px; }
+
+  .lb-actions { margin-top: auto; padding-top: 22px; display: flex; gap: 10px; }
+  .btn {
+    border: none; border-radius: 9px; padding: 10px 14px; font-size: 14px; cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .btn.danger { background: var(--panel-2); border: 1px solid var(--border); color: var(--danger); flex: 1; }
+  .btn.danger:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .btn.ghost { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); }
+  .btn.ghost:hover { border-color: #444; }
+
+  .lb-close {
+    position: fixed; top: 18px; right: 22px; z-index: 101;
+    width: 40px; height: 40px; border-radius: 50%;
+    background: rgba(255,255,255,.1); border: none; color: #fff; cursor: pointer;
+    font-size: 22px; line-height: 1;
+  }
+  .lb-close:hover { background: rgba(255,255,255,.2); }
+
+  @media (max-width: 720px) {
+    .lb-inner { flex-direction: column; max-height: 92vh; overflow-y: auto; }
+    .lb-side { flex: none; }
+    .lb-img img { max-height: 55vh; }
+  }
+
+  /* ---------- confirm dialog ---------- */
+  .modal { position: fixed; inset: 0; z-index: 120; background: rgba(0,0,0,.7); display: none; align-items: center; justify-content: center; padding: 24px; }
+  .modal.open { display: flex; animation: fadein .15s ease both; }
+  .modal-box { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; max-width: 360px; width: 100%; text-align: center; }
+  .modal-box p { margin: 0 0 6px; font-size: 16px; }
+  .modal-box .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .modal-box .row { display: flex; gap: 10px; }
+  .modal-box .row .btn { flex: 1; }
+
+  .hidden { display: none !important; }
+
+  /* small loading badge */
+  .loading { color: var(--muted); font-size: 13px; margin-top: 12px; display: none; }
+  .loading.show { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Рефборд</h1>
+    <p>Личная доска референсов: загрузите свои картинки, помечайте тегами, фильтруйте по тегам и цвету. Всё хранится только в этом браузере.</p>
+  </header>
+
+  <div class="dropzone" id="dropzone">
+    <div class="big"><span class="accent">Выберите файлы</span> или перетащите картинки сюда</div>
+    <div class="small">PNG, JPG, GIF, WEBP — можно несколько сразу, и догружать ещё</div>
+    <input type="file" id="fileInput" accept="image/*" multiple class="hidden">
+  </div>
+  <div class="loading" id="loading">Обрабатываю картинки…</div>
+
+  <div class="toolbar" id="toolbar">
+    <div class="search">
+      <input type="text" id="searchInput" placeholder="Поиск по тегу…" autocomplete="off">
+      <button class="clr" id="searchClear" title="Очистить">×</button>
+    </div>
+    <div class="count" id="count"></div>
+    <button class="clear-all" id="clearAll">Очистить доску</button>
+  </div>
+
+  <div class="chips-block hidden" id="tagBlock">
+    <div class="chips-label">Теги</div>
+    <div class="chips" id="tagChips"></div>
+  </div>
+
+  <div class="chips-block hidden" id="colorBlock">
+    <div class="chips-label">Цвета</div>
+    <div class="chips" id="colorChips"></div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="empty hidden" id="empty"></div>
+</div>
+
+<!-- Lightbox -->
+<button class="lb-close hidden" id="lbClose">×</button>
+<div class="lb" id="lb">
+  <div class="lb-inner">
+    <div class="lb-img"><img id="lbImg" alt="референс"></div>
+    <div class="lb-side">
+      <h3>Референс</h3>
+      <div class="lb-color">
+        <div class="sw" id="lbSwatch"></div>
+        <div class="hex"><span id="lbHex">#000000</span><small>доминирующий цвет</small></div>
+      </div>
+      <div class="lb-label">Теги</div>
+      <div class="lb-tags" id="lbTags"></div>
+      <input type="text" class="tag-input" id="lbTagInput" placeholder="Добавить тег и Enter…" autocomplete="off">
+      <div class="tag-hint">Несколько тегов сразу — через запятую</div>
+      <div class="lb-actions">
+        <button class="btn danger" id="lbDelete">Удалить с доски</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm clear -->
+<div class="modal" id="confirm">
+  <div class="modal-box">
+    <p>Очистить всю доску?</p>
+    <div class="sub" id="confirmSub">Все картинки и теги будут удалены без возможности восстановления.</div>
+    <div class="row">
+      <button class="btn ghost" id="confirmNo">Отмена</button>
+      <button class="btn danger" id="confirmYes">Очистить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   Рефборд — однофайловое приложение.
+   Хранение: IndexedDB (картинки как Blob + теги + цвет + порядок).
+   ============================================================ */
+
+const DB_NAME = "refboard";
+const DB_VERSION = 1;
+const STORE = "items";
+
+let db = null;
+let items = [];                 // [{id, blob, color, tags[], w, h, order}]
+const urls = new Map();         // id -> objectURL
+let activeTag = null;           // выбранный тег-фильтр
+let activeColor = null;         // выбранный цвет-фильтр (hex кластера)
+let searchText = "";
+
+/* ---------- IndexedDB ---------- */
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE)) {
+        d.createObjectStore(STORE, { keyPath: "id" });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+function dbPut(rec) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).put(rec);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+function dbDelete(id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+function dbClear() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+function dbGetAll() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readonly");
+    const req = tx.objectStore(STORE).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+/* ---------- утилиты цвета ---------- */
+function hex(n) { return n.toString(16).padStart(2, "0"); }
+function rgbToHex(r, g, b) { return "#" + hex(r) + hex(g) + hex(b); }
+function hexToRgb(h) {
+  return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
+}
+// Перцептивно взвешенное расстояние (redmean) — хорошо отделяет «близкие» цвета.
+function colorDist(a, b) {
+  const rm = (a[0] + b[0]) / 2;
+  const dr = a[0] - b[0], dg = a[1] - b[1], db_ = a[2] - b[2];
+  return Math.sqrt((2 + rm/256) * dr*dr + 4 * dg*dg + (2 + (255-rm)/256) * db_*db_);
+}
+
+/* Доминирующий цвет: рисуем уменьшенную копию, квантуем по сетке,
+   берём самую частую корзину (без почти-прозрачных пикселей),
+   затем усредняем реальные пиксели этой корзины для точности. */
+function dominantColor(imgEl) {
+  const MAX = 64;
+  const ratio = Math.min(MAX / imgEl.naturalWidth, MAX / imgEl.naturalHeight, 1);
+  const w = Math.max(1, Math.round(imgEl.naturalWidth * ratio));
+  const h = Math.max(1, Math.round(imgEl.naturalHeight * ratio));
+  const cv = document.createElement("canvas");
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(imgEl, 0, 0, w, h);
+  let data;
+  try { data = ctx.getImageData(0, 0, w, h).data; }
+  catch (e) { return "#888888"; }
+
+  const buckets = new Map(); // key -> {count, r, g, b}
+  for (let i = 0; i < data.length; i += 4) {
+    const a = data[i+3];
+    if (a < 125) continue;            // пропускаем прозрачное
+    const r = data[i], g = data[i+1], b = data[i+2];
+    const key = (r >> 4) << 8 | (g >> 4) << 4 | (b >> 4); // 16 уровней на канал
+    let bk = buckets.get(key);
+    if (!bk) { bk = { count: 0, r: 0, g: 0, b: 0 }; buckets.set(key, bk); }
+    bk.count++; bk.r += r; bk.g += g; bk.b += b;
+  }
+  if (buckets.size === 0) return "#888888";
+
+  // Слегка понижаем вес почти-белых и почти-чёрных корзин (обычно фон),
+  // чтобы доминирующим стал содержательный цвет, но не убираем их совсем.
+  let best = null, bestScore = -1;
+  for (const bk of buckets.values()) {
+    const r = bk.r / bk.count, g = bk.g / bk.count, b = bk.b / bk.count;
+    const lum = (r + g + b) / 3;
+    let weight = 1;
+    if (lum > 240 || lum < 15) weight = 0.35;
+    const score = bk.count * weight;
+    if (score > bestScore) { bestScore = score; best = bk; }
+  }
+  return rgbToHex(Math.round(best.r/best.count), Math.round(best.g/best.count), Math.round(best.b/best.count));
+}
+
+/* Кластеризация доминирующих цветов в набор «чипов» фильтра. */
+function buildColorClusters() {
+  const THRESH = 60;            // порог объединения в один чип
+  const clusters = [];         // {rgb:[r,g,b], members:[hex...]}
+  for (const it of items) {
+    const rgb = hexToRgb(it.color);
+    let found = null;
+    for (const c of clusters) {
+      if (colorDist(rgb, c.rgb) < THRESH) { found = c; break; }
+    }
+    if (found) { found.members.push(it.color); found.sum = found.sum.map((v,i)=>v+rgb[i]); }
+    else { clusters.push({ rgb: rgb.slice(), members: [it.color], sum: rgb.slice() }); }
+  }
+  // центроид кластера = средний цвет участников
+  for (const c of clusters) {
+    c.rgb = c.sum.map(v => Math.round(v / c.members.length));
+    c.hex = rgbToHex(c.rgb[0], c.rgb[1], c.rgb[2]);
+  }
+  clusters.sort((a,b) => b.members.length - a.members.length);
+  return clusters;
+}
+
+/* ---------- загрузка файлов ---------- */
+function loadImageFromBlob(blob) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => resolve({ img, url });
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad image")); };
+    img.src = url;
+  });
+}
+
+async function addFiles(fileList) {
+  const files = Array.from(fileList).filter(f => f.type.startsWith("image/"));
+  if (!files.length) return;
+  const loading = document.getElementById("loading");
+  loading.classList.add("show");
+
+  let baseOrder = items.length ? Math.max(...items.map(i => i.order)) + 1 : 0;
+  for (const file of files) {
+    try {
+      const blob = file.slice(0, file.size, file.type); // нормализуем в Blob
+      const { img, url } = await loadImageFromBlob(blob);
+      const color = dominantColor(img);
+      const id = (Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
+      const rec = { id, blob, color, tags: [], w: img.naturalWidth, h: img.naturalHeight, order: baseOrder++ };
+      await dbPut(rec);
+      items.push(rec);
+      urls.set(id, url);            // переиспользуем уже созданный URL
+    } catch (e) {
+      console.warn("Пропускаю файл:", file.name, e);
+    }
+  }
+  loading.classList.remove("show");
+  render();
+}
+
+/* ---------- фильтрация ---------- */
+function visibleItems() {
+  let list = items.slice().sort((a,b) => a.order - b.order);
+  const q = searchText.trim().toLowerCase();
+  if (q) list = list.filter(it => it.tags.some(t => t.toLowerCase().includes(q)));
+  if (activeTag) list = list.filter(it => it.tags.includes(activeTag));
+  if (activeColor) {
+    const target = hexToRgb(activeColor);
+    list = list.filter(it => colorDist(hexToRgb(it.color), target) < 60);
+  }
+  return list;
+}
+
+/* ---------- рендер ---------- */
+function render() {
+  renderToolbar();
+  renderTagChips();
+  renderColorChips();
+  renderGrid();
+}
+
+function renderToolbar() {
+  const has = items.length > 0;
+  document.getElementById("clearAll").classList.toggle("hidden", !has);
+}
+
+function renderTagChips() {
+  const block = document.getElementById("tagBlock");
+  const wrap = document.getElementById("tagChips");
+  const counts = new Map();
+  for (const it of items) for (const t of it.tags) counts.set(t, (counts.get(t)||0)+1);
+  const tags = Array.from(counts.keys()).sort((a,b)=>a.localeCompare(b,'ru'));
+  if (!tags.length) { block.classList.add("hidden"); wrap.innerHTML = ""; return; }
+  block.classList.remove("hidden");
+  wrap.innerHTML = "";
+  for (const t of tags) {
+    const chip = document.createElement("button");
+    chip.className = "tag-chip" + (activeTag === t ? " active" : "");
+    chip.innerHTML = escapeHtml(t) + `<span class="cnt">${counts.get(t)}</span>`;
+    chip.onclick = () => { activeTag = (activeTag === t) ? null : t; render(); };
+    wrap.appendChild(chip);
+  }
+}
+
+function renderColorChips() {
+  const block = document.getElementById("colorBlock");
+  const wrap = document.getElementById("colorChips");
+  if (!items.length) { block.classList.add("hidden"); wrap.innerHTML = ""; return; }
+  const clusters = buildColorClusters();
+  block.classList.remove("hidden");
+  wrap.innerHTML = "";
+  for (const c of clusters) {
+    const chip = document.createElement("button");
+    chip.className = "color-chip" + (activeColor === c.hex ? " active" : "");
+    chip.style.background = c.hex;
+    chip.title = c.hex + " · " + c.members.length + " шт.";
+    chip.onclick = () => { activeColor = (activeColor === c.hex) ? null : c.hex; render(); };
+    wrap.appendChild(chip);
+  }
+}
+
+function renderGrid() {
+  const grid = document.getElementById("grid");
+  const empty = document.getElementById("empty");
+  const count = document.getElementById("count");
+  const list = visibleItems();
+
+  count.textContent = "";
+  if (items.length) {
+    const showingAll = list.length === items.length;
+    count.innerHTML = showingAll
+      ? `На доске <b>${items.length}</b> ${plural(items.length)}`
+      : `Показано <b>${list.length}</b> из <b>${items.length}</b>`;
+  }
+
+  grid.innerHTML = "";
+  if (!items.length) {
+    empty.classList.remove("hidden");
+    empty.textContent = "Доска пуста — загрузите свои первые референсы выше.";
+    return;
+  }
+  if (!list.length) {
+    empty.classList.remove("hidden");
+    empty.textContent = "Ничего не найдено по фильтру.";
+    return;
+  }
+  empty.classList.add("hidden");
+
+  for (const it of list) {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const img = document.createElement("img");
+    img.src = urls.get(it.id);
+    img.alt = it.tags.join(", ");
+    img.loading = "lazy";
+    card.appendChild(img);
+
+    const sw = document.createElement("div");
+    sw.className = "swatch";
+    sw.style.background = it.color;
+    card.appendChild(sw);
+
+    const rm = document.createElement("button");
+    rm.className = "remove";
+    rm.innerHTML = "×";
+    rm.title = "Удалить";
+    rm.onclick = (e) => { e.stopPropagation(); removeItem(it.id); };
+    card.appendChild(rm);
+
+    if (it.tags.length) {
+      const tg = document.createElement("div");
+      tg.className = "tags";
+      for (const t of it.tags) {
+        const s = document.createElement("span");
+        s.textContent = t;
+        tg.appendChild(s);
+      }
+      card.appendChild(tg);
+    }
+
+    card.onclick = () => openLightbox(it.id);
+    grid.appendChild(card);
+  }
+}
+
+function plural(n) {
+  const a = n % 10, b = n % 100;
+  if (a === 1 && b !== 11) return "картинка";
+  if (a >= 2 && a <= 4 && (b < 10 || b >= 20)) return "картинки";
+  return "картинок";
+}
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ---------- удаление одной картинки ---------- */
+async function removeItem(id) {
+  await dbDelete(id);
+  const u = urls.get(id);
+  if (u) { URL.revokeObjectURL(u); urls.delete(id); }
+  items = items.filter(it => it.id !== id);
+  // если активные фильтры опустели — сбросим
+  if (activeTag && !items.some(it => it.tags.includes(activeTag))) activeTag = null;
+  render();
+}
+
+/* ---------- лайтбокс ---------- */
+let lbId = null;
+function openLightbox(id) {
+  const it = items.find(i => i.id === id);
+  if (!it) return;
+  lbId = id;
+  document.getElementById("lbImg").src = urls.get(id);
+  document.getElementById("lbSwatch").style.background = it.color;
+  document.getElementById("lbHex").textContent = it.color.toUpperCase();
+  renderLbTags();
+  document.getElementById("lb").classList.add("open");
+  document.getElementById("lbClose").classList.remove("hidden");
+  document.getElementById("lbTagInput").value = "";
+  setTimeout(() => document.getElementById("lbTagInput").focus(), 50);
+}
+function closeLightbox() {
+  document.getElementById("lb").classList.remove("open");
+  document.getElementById("lbClose").classList.add("hidden");
+  lbId = null;
+}
+function renderLbTags() {
+  const it = items.find(i => i.id === lbId);
+  const wrap = document.getElementById("lbTags");
+  wrap.innerHTML = "";
+  if (!it || !it.tags.length) {
+    wrap.innerHTML = '<span class="none">Пока нет тегов</span>';
+    return;
+  }
+  for (const t of it.tags) {
+    const el = document.createElement("span");
+    el.className = "t";
+    el.innerHTML = escapeHtml(t) + ' <button title="Убрать тег">×</button>';
+    el.querySelector("button").onclick = () => removeTag(t);
+    wrap.appendChild(el);
+  }
+}
+async function addTagsFromInput(raw) {
+  const it = items.find(i => i.id === lbId);
+  if (!it) return;
+  const parts = raw.split(",").map(s => s.trim()).filter(Boolean);
+  let changed = false;
+  for (const p of parts) {
+    if (!it.tags.includes(p)) { it.tags.push(p); changed = true; }
+  }
+  if (changed) { await dbPut(it); renderLbTags(); renderTagChips(); renderGrid(); }
+}
+async function removeTag(t) {
+  const it = items.find(i => i.id === lbId);
+  if (!it) return;
+  it.tags = it.tags.filter(x => x !== t);
+  await dbPut(it);
+  if (activeTag === t && !items.some(i => i.tags.includes(t))) activeTag = null;
+  renderLbTags(); renderTagChips(); renderGrid();
+}
+
+/* ---------- очистка доски ---------- */
+function askClear() { document.getElementById("confirm").classList.add("open"); }
+function hideClear() { document.getElementById("confirm").classList.remove("open"); }
+async function doClear() {
+  await dbClear();
+  for (const u of urls.values()) URL.revokeObjectURL(u);
+  urls.clear();
+  items = [];
+  activeTag = null; activeColor = null; searchText = "";
+  document.getElementById("searchInput").value = "";
+  document.getElementById("searchClear").style.display = "none";
+  hideClear();
+  render();
+}
+
+/* ---------- события ---------- */
+function wireEvents() {
+  const dz = document.getElementById("dropzone");
+  const fi = document.getElementById("fileInput");
+  dz.onclick = () => fi.click();
+  fi.onchange = () => { addFiles(fi.files); fi.value = ""; };
+
+  ["dragenter","dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("drag"); }));
+  ["dragleave","drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("drag"); }));
+  dz.addEventListener("drop", e => { if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files); });
+  // позволим бросать файлы на всю страницу
+  window.addEventListener("dragover", e => e.preventDefault());
+  window.addEventListener("drop", e => {
+    e.preventDefault();
+    if (e.target.closest("#dropzone")) return;
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+  });
+
+  const si = document.getElementById("searchInput");
+  const sc = document.getElementById("searchClear");
+  si.addEventListener("input", () => {
+    searchText = si.value;
+    sc.style.display = si.value ? "block" : "none";
+    render();
+  });
+  sc.onclick = () => { si.value = ""; searchText = ""; sc.style.display = "none"; render(); si.focus(); };
+
+  document.getElementById("clearAll").onclick = askClear;
+  document.getElementById("confirmNo").onclick = hideClear;
+  document.getElementById("confirmYes").onclick = doClear;
+  document.getElementById("confirm").addEventListener("click", e => { if (e.target.id === "confirm") hideClear(); });
+
+  document.getElementById("lbClose").onclick = closeLightbox;
+  document.getElementById("lb").addEventListener("click", e => { if (e.target.id === "lb") closeLightbox(); });
+  document.getElementById("lbDelete").onclick = async () => { const id = lbId; closeLightbox(); await removeItem(id); };
+
+  const ti = document.getElementById("lbTagInput");
+  ti.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); const v = ti.value; ti.value = ""; addTagsFromInput(v); }
+  });
+  ti.addEventListener("blur", () => { if (ti.value.trim()) { const v = ti.value; ti.value = ""; addTagsFromInput(v); } });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      if (document.getElementById("confirm").classList.contains("open")) hideClear();
+      else if (lbId) closeLightbox();
+    }
+  });
+}
+
+/* ---------- старт ---------- */
+async function init() {
+  wireEvents();
+  try {
+    db = await openDB();
+    const recs = await dbGetAll();
+    items = recs;
+    for (const it of items) {
+      if (!Array.isArray(it.tags)) it.tags = [];
+      urls.set(it.id, URL.createObjectURL(it.blob));
+    }
+  } catch (e) {
+    console.error("Не удалось открыть хранилище:", e);
+  }
+  render();
+  window.__refboardReady = true;   // флаг для автотестов
+}
+
+init();
+</script>
+</body>
+</html>

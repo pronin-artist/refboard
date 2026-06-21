@@ -17,277 +17,302 @@
     --radius: 12px;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
   body {
     background: var(--bg);
     color: var(--text);
     font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
-    min-height: 100vh;
+    height: 100vh;
   }
-  .wrap { max-width: 1500px; margin: 0 auto; padding: 22px 22px 60px; }
 
-  header h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: 0.2px; }
-  header p { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
-
-  /* ---------- dropzone ---------- */
-  .dropzone {
-    margin-top: 18px;
-    border: 1.5px dashed var(--border);
-    border-radius: var(--radius);
-    padding: 26px 20px;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color .18s, background .18s;
-    background: var(--panel);
-  }
-  .dropzone:hover { border-color: #3c3c3c; }
-  .dropzone.drag { border-color: var(--accent); background: #1e2030; }
-  .dropzone .big { font-size: 15px; }
-  .dropzone .small { color: var(--muted); font-size: 13px; margin-top: 6px; }
-  .dropzone .accent { color: var(--accent); }
-
-  /* ---------- toolbar ---------- */
-  .toolbar {
-    margin-top: 18px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px 16px;
-    align-items: center;
-  }
-  .search {
-    flex: 1 1 220px;
-    min-width: 180px;
-    position: relative;
-  }
-  .search input {
-    width: 100%;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    color: var(--text);
-    font-size: 14px;
-    padding: 9px 32px 9px 12px;
-    outline: none;
-  }
-  .search input:focus { border-color: var(--accent); }
-  .search .clr {
-    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-    background: none; border: none; color: var(--muted); cursor: pointer;
-    font-size: 16px; line-height: 1; padding: 4px; display: none;
-  }
-  .search .clr:hover { color: var(--text); }
-
-  .count { color: var(--muted); font-size: 14px; white-space: nowrap; }
-  .count b { color: var(--text); font-weight: 600; }
-
-  .clear-all {
-    background: none; border: 1px solid var(--border); color: var(--muted);
-    cursor: pointer; font-size: 13px; padding: 8px 12px; border-radius: 9px;
-    transition: color .15s, border-color .15s;
-  }
-  .clear-all:hover { color: var(--danger); border-color: var(--danger); }
-
-  /* ---------- filter chips ---------- */
-  .chips-block { margin-top: 14px; }
-  .chips-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 8px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-
-  .tag-chip {
-    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
-    font-size: 13px; padding: 5px 11px; border-radius: 20px; cursor: pointer;
-    transition: background .15s, border-color .15s, color .15s;
-  }
-  .tag-chip:hover { border-color: #444; }
-  .tag-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .tag-chip .cnt { color: var(--muted); margin-left: 5px; font-size: 12px; }
-  .tag-chip.active .cnt { color: rgba(255,255,255,.75); }
-
-  .color-chip {
-    width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
-    border: 2px solid transparent; box-shadow: 0 0 0 1px var(--border);
-    transition: transform .12s, box-shadow .12s;
-    position: relative;
-  }
-  .color-chip:hover { transform: scale(1.1); }
-  .color-chip.active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
-
-  /* ---------- masonry grid ---------- */
-  .grid {
-    margin-top: 22px;
-    column-gap: 16px;
-    column-width: 250px;
-  }
-  @media (max-width: 560px) { .grid { column-width: 160px; column-gap: 12px; } }
-
-  .card {
-    break-inside: avoid;
-    margin-bottom: 16px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+  /* ---------- сцена (холст) ---------- */
+  #stage {
+    position: fixed; inset: 0;
     overflow: hidden;
-    position: relative;
-    cursor: pointer;
-    animation: fadein .35s ease both;
-    transition: border-color .15s, transform .15s;
+    background-color: var(--bg);
+    /* точечная сетка для ощущения бесконечного полотна */
+    background-image: radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px);
+    background-size: 28px 28px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
   }
-  .card:hover { border-color: #444; transform: translateY(-2px); }
-  @keyframes fadein { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  #stage.panning { cursor: grabbing; }
+  #world {
+    position: absolute; left: 0; top: 0;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+  #blocksLayer, #nodesLayer { position: absolute; left: 0; top: 0; }
 
-  .card img { display: block; width: 100%; height: auto; }
+  /* ---------- картинка-узел ---------- */
+  .node {
+    position: absolute;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    overflow: visible;
+    cursor: grab;
+    box-shadow: 0 4px 18px rgba(0,0,0,.45);
+  }
+  .node img {
+    display: block; width: 100%; height: auto;
+    border-radius: 3px;
+    pointer-events: none;
+    -webkit-user-drag: none;
+  }
+  .node.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 4px 18px rgba(0,0,0,.55); }
+  .node.dragging { cursor: grabbing; }
+  .node.dim { opacity: .18; filter: grayscale(.6); }
 
-  .card .swatch {
-    position: absolute; top: 9px; left: 9px;
-    width: 18px; height: 18px; border-radius: 50%;
+  .node .swatch {
+    position: absolute; top: 6px; left: 6px;
+    width: 14px; height: 14px; border-radius: 50%;
     border: 2px solid rgba(255,255,255,.85);
     box-shadow: 0 1px 4px rgba(0,0,0,.5);
     pointer-events: none;
   }
-  .card .remove {
-    position: absolute; top: 8px; right: 8px;
-    width: 26px; height: 26px; border-radius: 50%;
-    background: rgba(0,0,0,.55); color: #fff; border: none; cursor: pointer;
-    font-size: 16px; line-height: 26px; text-align: center; padding: 0;
-    opacity: 0; transition: opacity .15s, background .15s;
+  .node .nremove {
+    position: absolute; top: 5px; right: 5px;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: rgba(0,0,0,.6); color: #fff; border: none; cursor: pointer;
+    font-size: 14px; line-height: 22px; text-align: center; padding: 0;
+    opacity: 0; transition: opacity .12s, background .12s;
   }
-  .card:hover .remove { opacity: 1; }
-  .card .remove:hover { background: var(--danger); }
-
-  .card .tags {
+  .node:hover .nremove { opacity: 1; }
+  .node .nremove:hover { background: var(--danger); }
+  .node .handle {
+    position: absolute; right: -7px; bottom: -7px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--accent); border: 2px solid #fff;
+    cursor: nwse-resize; opacity: 0; transition: opacity .12s;
+  }
+  .node:hover .handle, .node.selected .handle { opacity: 1; }
+  .node .ntags {
     position: absolute; left: 0; right: 0; bottom: 0;
-    padding: 22px 9px 9px;
-    background: linear-gradient(transparent, rgba(0,0,0,.78));
-    display: flex; flex-wrap: wrap; gap: 5px;
-    opacity: 0; transition: opacity .15s;
+    padding: 18px 6px 6px;
+    background: linear-gradient(transparent, rgba(0,0,0,.8));
+    display: flex; flex-wrap: wrap; gap: 4px;
+    opacity: 0; transition: opacity .12s; border-radius: 0 0 3px 3px;
+    pointer-events: none;
   }
-  .card:hover .tags { opacity: 1; }
-  .card .tags span {
-    background: rgba(255,255,255,.15); color: #fff; font-size: 11px;
-    padding: 2px 7px; border-radius: 10px; backdrop-filter: blur(2px);
+  .node:hover .ntags { opacity: 1; }
+  .node .ntags span { background: rgba(255,255,255,.16); color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 9px; }
+
+  /* ---------- блок (рамка-область = тег) ---------- */
+  .block {
+    position: absolute;
+    border: 1.5px dashed #4a4a55;
+    border-radius: 10px;
+    background: rgba(108,123,255,.05);
   }
+  .block .btitle {
+    position: absolute; left: -1.5px; top: -34px;
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--panel-2); border: 1px solid var(--border);
+    color: var(--text); font-size: 13px; font-weight: 600;
+    padding: 5px 10px; border-radius: 8px; cursor: grab; white-space: nowrap;
+    max-width: 90%;
+  }
+  .block .btitle .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); flex: none; }
+  .block .btitle .name { overflow: hidden; text-overflow: ellipsis; }
+  .block .btitle .bcount { color: var(--muted); font-weight: 400; }
+  .block .btitle .bdel {
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    font-size: 15px; line-height: 1; padding: 0 0 0 2px;
+  }
+  .block .btitle .bdel:hover { color: var(--danger); }
+  .block .bhandle {
+    position: absolute; right: -8px; bottom: -8px;
+    width: 16px; height: 16px; border-radius: 4px;
+    background: #4a4a55; border: 2px solid #fff; cursor: nwse-resize;
+  }
+  .block.dragging { background: rgba(108,123,255,.12); }
 
-  /* ---------- empty state ---------- */
-  .empty { text-align: center; color: var(--muted); padding: 60px 20px; font-size: 15px; }
+  /* ---------- верхняя панель ---------- */
+  .topbar {
+    position: fixed; top: 14px; left: 14px; right: 14px; z-index: 50;
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    pointer-events: none;
+  }
+  .topbar > * { pointer-events: auto; }
+  .brand { font-size: 16px; font-weight: 600; letter-spacing: .2px; margin-right: 4px; }
+  .tb-group {
+    display: flex; gap: 6px; align-items: center;
+    background: rgba(28,28,28,.92); border: 1px solid var(--border);
+    border-radius: 10px; padding: 6px; backdrop-filter: blur(6px);
+  }
+  .tb-btn {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    cursor: pointer; font-size: 13px; padding: 7px 11px; border-radius: 8px;
+    transition: border-color .15s, background .15s, color .15s; white-space: nowrap;
+  }
+  .tb-btn:hover { border-color: #444; }
+  .tb-btn.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tb-btn.accent:hover { filter: brightness(1.08); }
+  .tb-btn.danger:hover { color: var(--danger); border-color: var(--danger); }
+  .tb-search input {
+    width: 180px; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); font-size: 13px; padding: 7px 10px; outline: none;
+  }
+  .tb-search input:focus { border-color: var(--accent); }
+  .zoomlevel { font-size: 12px; color: var(--muted); min-width: 42px; text-align: center; }
 
-  /* ---------- lightbox ---------- */
-  .lb {
-    position: fixed; inset: 0; z-index: 100;
-    background: rgba(0,0,0,.85);
-    display: none; align-items: center; justify-content: center;
+  /* нижняя панель: чипы тегов/цветов */
+  .bottombar {
+    position: fixed; left: 14px; bottom: 14px; right: 14px; z-index: 50;
+    display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;
+    pointer-events: none;
+  }
+  .chip-card {
+    pointer-events: auto;
+    background: rgba(28,28,28,.92); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 10px; backdrop-filter: blur(6px);
+    max-width: 60vw;
+  }
+  .chip-card .lbl { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 92px; overflow-y: auto; }
+  .tag-chip {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    font-size: 12px; padding: 4px 9px; border-radius: 16px; cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s; white-space: nowrap;
+  }
+  .tag-chip:hover { border-color: #444; }
+  .tag-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tag-chip .cnt { color: var(--muted); margin-left: 4px; }
+  .tag-chip.active .cnt { color: rgba(255,255,255,.75); }
+  .color-chip {
+    width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
+    border: 2px solid transparent; box-shadow: 0 0 0 1px var(--border);
+    transition: transform .12s, box-shadow .12s;
+  }
+  .color-chip:hover { transform: scale(1.12); }
+  .color-chip.active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+
+  /* подсказка на пустой доске */
+  .hint {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 15px; text-align: center; pointer-events: none;
     padding: 24px;
   }
-  .lb.open { display: flex; animation: fadein .2s ease both; }
-  .lb-inner {
-    display: flex; gap: 22px;
-    max-width: 1100px; width: 100%; max-height: 90vh;
-    background: var(--panel); border: 1px solid var(--border);
-    border-radius: var(--radius); overflow: hidden;
+  .hint .accent { color: var(--accent); }
+
+  /* индикатор перетаскивания файлов */
+  #dropOverlay {
+    position: fixed; inset: 0; z-index: 90; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(108,123,255,.12); border: 3px dashed var(--accent);
+    color: #fff; font-size: 20px; font-weight: 600;
   }
+  #dropOverlay.show { display: flex; }
+
+  .loading {
+    position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 80;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    font-size: 13px; padding: 8px 14px; border-radius: 8px; display: none;
+  }
+  .loading.show { display: block; }
+
+  /* ---------- лайтбокс ---------- */
+  .lb { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.85); display: none; align-items: center; justify-content: center; padding: 24px; }
+  .lb.open { display: flex; }
+  .lb-inner { display: flex; gap: 22px; max-width: 1100px; width: 100%; max-height: 90vh; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
   .lb-img { flex: 1 1 auto; min-width: 0; background: #0c0c0c; display: flex; align-items: center; justify-content: center; }
   .lb-img img { max-width: 100%; max-height: 90vh; object-fit: contain; display: block; }
-  .lb-side {
-    flex: 0 0 300px; padding: 22px; display: flex; flex-direction: column;
-    max-height: 90vh; overflow-y: auto;
-  }
+  .lb-side { flex: 0 0 300px; padding: 22px; display: flex; flex-direction: column; max-height: 90vh; overflow-y: auto; }
   .lb-side h3 { margin: 0 0 16px; font-size: 16px; font-weight: 600; }
   .lb-color { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
   .lb-color .sw { width: 44px; height: 44px; border-radius: 9px; box-shadow: 0 0 0 1px var(--border); }
   .lb-color .hex { font-family: "SF Mono", Consolas, monospace; font-size: 14px; letter-spacing: .5px; }
   .lb-color .hex small { display: block; color: var(--muted); font-size: 11px; letter-spacing: .3px; margin-top: 2px; }
-
   .lb-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 9px; }
   .lb-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; min-height: 8px; }
-  .lb-tags .t {
-    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
-    font-size: 13px; padding: 4px 9px; border-radius: 14px; display: flex; align-items: center; gap: 6px;
-  }
+  .lb-tags .t { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); font-size: 13px; padding: 4px 9px; border-radius: 14px; display: flex; align-items: center; gap: 6px; }
   .lb-tags .t button { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; padding: 0; line-height: 1; }
   .lb-tags .t button:hover { color: var(--danger); }
   .lb-tags .none { color: var(--muted); font-size: 13px; }
-
-  .tag-input {
-    width: 100%; background: var(--panel-2); border: 1px solid var(--border);
-    border-radius: 9px; color: var(--text); font-size: 14px; padding: 9px 12px; outline: none;
-  }
+  .tag-input { width: 100%; background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; color: var(--text); font-size: 14px; padding: 9px 12px; outline: none; }
   .tag-input:focus { border-color: var(--accent); }
   .tag-hint { color: var(--muted); font-size: 12px; margin-top: 7px; }
-
   .lb-actions { margin-top: auto; padding-top: 22px; display: flex; gap: 10px; }
-  .btn {
-    border: none; border-radius: 9px; padding: 10px 14px; font-size: 14px; cursor: pointer;
-    transition: background .15s, color .15s, border-color .15s;
-  }
+  .btn { border: none; border-radius: 9px; padding: 10px 14px; font-size: 14px; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
   .btn.danger { background: var(--panel-2); border: 1px solid var(--border); color: var(--danger); flex: 1; }
   .btn.danger:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
   .btn.ghost { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); }
   .btn.ghost:hover { border-color: #444; }
-
-  .lb-close {
-    position: fixed; top: 18px; right: 22px; z-index: 101;
-    width: 40px; height: 40px; border-radius: 50%;
-    background: rgba(255,255,255,.1); border: none; color: #fff; cursor: pointer;
-    font-size: 22px; line-height: 1;
-  }
+  .btn.accent { background: var(--accent); color: #fff; flex: 1; }
+  .btn.accent:hover { filter: brightness(1.08); }
+  .lb-close { position: fixed; top: 18px; right: 22px; z-index: 101; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.1); border: none; color: #fff; cursor: pointer; font-size: 22px; line-height: 1; }
   .lb-close:hover { background: rgba(255,255,255,.2); }
+  @media (max-width: 720px) { .lb-inner { flex-direction: column; max-height: 92vh; overflow-y: auto; } .lb-side { flex: none; } .lb-img img { max-height: 55vh; } }
 
-  @media (max-width: 720px) {
-    .lb-inner { flex-direction: column; max-height: 92vh; overflow-y: auto; }
-    .lb-side { flex: none; }
-    .lb-img img { max-height: 55vh; }
-  }
-
-  /* ---------- confirm dialog ---------- */
+  /* ---------- модалки (подтверждение / ввод / выбор тега) ---------- */
   .modal { position: fixed; inset: 0; z-index: 120; background: rgba(0,0,0,.7); display: none; align-items: center; justify-content: center; padding: 24px; }
-  .modal.open { display: flex; animation: fadein .15s ease both; }
-  .modal-box { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; max-width: 360px; width: 100%; text-align: center; }
-  .modal-box p { margin: 0 0 6px; font-size: 16px; }
-  .modal-box .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .modal.open { display: flex; }
+  .modal-box { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; max-width: 380px; width: 100%; }
+  .modal-box p { margin: 0 0 6px; font-size: 16px; text-align: center; }
+  .modal-box .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; text-align: center; }
   .modal-box .row { display: flex; gap: 10px; }
   .modal-box .row .btn { flex: 1; }
+  .modal-box input.tag-input { margin-bottom: 18px; }
+  #pickTags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; max-height: 240px; overflow-y: auto; }
+  #pickTags .empty { color: var(--muted); font-size: 13px; }
 
   .hidden { display: none !important; }
-
-  /* small loading badge */
-  .loading { color: var(--muted); font-size: 13px; margin-top: 12px; display: none; }
-  .loading.show { display: block; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>Рефборд</h1>
-    <p>Личная доска референсов: загрузите свои картинки, помечайте тегами, фильтруйте по тегам и цвету. Всё хранится только в этом браузере.</p>
-  </header>
 
-  <div class="dropzone" id="dropzone">
-    <div class="big"><span class="accent">Выберите файлы</span> или перетащите картинки сюда</div>
-    <div class="small">PNG, JPG, GIF, WEBP — можно несколько сразу, и догружать ещё</div>
-    <input type="file" id="fileInput" accept="image/*" multiple class="hidden">
+<div id="stage">
+  <div id="world">
+    <div id="blocksLayer"></div>
+    <div id="nodesLayer"></div>
   </div>
-  <div class="loading" id="loading">Обрабатываю картинки…</div>
+</div>
 
-  <div class="toolbar" id="toolbar">
-    <div class="search">
-      <input type="text" id="searchInput" placeholder="Поиск по тегу…" autocomplete="off">
-      <button class="clr" id="searchClear" title="Очистить">×</button>
-    </div>
-    <div class="count" id="count"></div>
-    <button class="clear-all" id="clearAll">Очистить доску</button>
+<div class="hint hidden" id="hint">
+  <div>Перетащите картинки сюда или нажмите <span class="accent">«Добавить»</span> вверху.<br>
+  Холст: тяните пустое место — двигается доска, колесо — зум.</div>
+</div>
+
+<div id="dropOverlay">Отпустите — добавлю на доску</div>
+<div class="loading" id="loading">Обрабатываю картинки…</div>
+
+<!-- верхняя панель -->
+<div class="topbar">
+  <span class="brand">Рефборд</span>
+  <div class="tb-group">
+    <button class="tb-btn accent" id="addBtn">＋ Добавить</button>
+    <button class="tb-btn" id="newBlock">▢ Новый блок</button>
+    <button class="tb-btn" id="blockFromTag">＃ Блок из тега</button>
   </div>
+  <div class="tb-group tb-search">
+    <input type="text" id="searchInput" placeholder="Поиск по тегу…" autocomplete="off">
+  </div>
+  <div class="tb-group">
+    <button class="tb-btn" id="zoomOut" title="Отдалить">−</button>
+    <span class="zoomlevel" id="zoomLevel">100%</span>
+    <button class="tb-btn" id="zoomIn" title="Приблизить">＋</button>
+    <button class="tb-btn" id="fitAll" title="Вписать всё">⤢ Всё</button>
+  </div>
+  <div class="tb-group">
+    <button class="tb-btn danger" id="clearAll">Очистить</button>
+  </div>
+</div>
 
-  <div class="chips-block hidden" id="tagBlock">
-    <div class="chips-label">Теги</div>
+<input type="file" id="fileInput" accept="image/*" multiple class="hidden">
+
+<!-- нижняя панель фильтров -->
+<div class="bottombar">
+  <div class="chip-card hidden" id="tagCard">
+    <div class="lbl">Теги (фильтр)</div>
     <div class="chips" id="tagChips"></div>
   </div>
-
-  <div class="chips-block hidden" id="colorBlock">
-    <div class="chips-label">Цвета</div>
+  <div class="chip-card hidden" id="colorCard">
+    <div class="lbl">Цвета</div>
     <div class="chips" id="colorChips"></div>
   </div>
-
-  <div class="grid" id="grid"></div>
-  <div class="empty hidden" id="empty"></div>
 </div>
 
 <!-- Lightbox -->
@@ -316,10 +341,35 @@
 <div class="modal" id="confirm">
   <div class="modal-box">
     <p>Очистить всю доску?</p>
-    <div class="sub" id="confirmSub">Все картинки и теги будут удалены без возможности восстановления.</div>
+    <div class="sub">Все картинки, блоки и теги будут удалены без возможности восстановления.</div>
     <div class="row">
       <button class="btn ghost" id="confirmNo">Отмена</button>
       <button class="btn danger" id="confirmYes">Очистить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Prompt (имя блока) -->
+<div class="modal" id="promptModal">
+  <div class="modal-box">
+    <p id="promptTitle">Название блока</p>
+    <div class="sub" id="promptSub">Имя блока станет тегом для картинок внутри него.</div>
+    <input type="text" class="tag-input" id="promptInput" autocomplete="off" placeholder="например: персонажи">
+    <div class="row">
+      <button class="btn ghost" id="promptCancel">Отмена</button>
+      <button class="btn accent" id="promptOk">Создать</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pick tag (блок из тега) -->
+<div class="modal" id="pickModal">
+  <div class="modal-box">
+    <p>Блок из тега</p>
+    <div class="sub">Выберите тег — все картинки с ним соберутся в новый блок.</div>
+    <div id="pickTags"></div>
+    <div class="row">
+      <button class="btn ghost" id="pickCancel">Отмена</button>
     </div>
   </div>
 </div>
@@ -328,20 +378,31 @@
 "use strict";
 
 /* ============================================================
-   Рефборд — однофайловое приложение.
-   Хранение: IndexedDB (картинки как Blob + теги + цвет + порядок).
+   Рефборд — свободная доска референсов (как PureRef).
+   Холст: пан (тянем пустое место / средняя кнопка) + зум (колесо).
+   Картинки: свободно двигаются и масштабируются, позиции хранятся.
+   Блоки: именованные рамки-области на холсте.
+     • блок → тег: картинка внутри блока получает его имя тегом;
+     • тег → блок: можно собрать все картинки с тегом в новый блок.
+   Хранение: IndexedDB (items + blocks), вид (пан/зум) — localStorage.
    ============================================================ */
 
 const DB_NAME = "refboard";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE = "items";
+const BSTORE = "blocks";
 
 let db = null;
-let items = [];                 // [{id, blob, color, tags[], w, h, order}]
+let items = [];                 // {id, blob, color, tags[], w, h, order, x, y, scale}
+let blocks = [];                // {id, name, x, y, w, h, z}
 const urls = new Map();         // id -> objectURL
-let activeTag = null;           // выбранный тег-фильтр
-let activeColor = null;         // выбранный цвет-фильтр (hex кластера)
+let activeTag = null;
+let activeColor = null;
 let searchText = "";
+let selectedId = null;
+let zCounter = 1;               // верхний z-index среди узлов
+
+const view = { x: 0, y: 0, zoom: 1 };  // пан + зум холста
 
 /* ---------- IndexedDB ---------- */
 function openDB() {
@@ -349,123 +410,96 @@ function openDB() {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = (e) => {
       const d = e.target.result;
-      if (!d.objectStoreNames.contains(STORE)) {
-        d.createObjectStore(STORE, { keyPath: "id" });
-      }
+      if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: "id" });
+      if (!d.objectStoreNames.contains(BSTORE)) d.createObjectStore(BSTORE, { keyPath: "id" });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
 }
-function dbPut(rec) {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, "readwrite");
-    tx.objectStore(STORE).put(rec);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
+function tx(store, mode) { return db.transaction(store, mode).objectStore(store); }
+function putRec(store, rec) {
+  return new Promise((res, rej) => { const t = db.transaction(store, "readwrite"); t.objectStore(store).put(rec); t.oncomplete = res; t.onerror = () => rej(t.error); });
 }
-function dbDelete(id) {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, "readwrite");
-    tx.objectStore(STORE).delete(id);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
+function delRec(store, id) {
+  return new Promise((res, rej) => { const t = db.transaction(store, "readwrite"); t.objectStore(store).delete(id); t.oncomplete = res; t.onerror = () => rej(t.error); });
 }
-function dbClear() {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, "readwrite");
-    tx.objectStore(STORE).clear();
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
+function clearStore(store) {
+  return new Promise((res, rej) => { const t = db.transaction(store, "readwrite"); t.objectStore(store).clear(); t.oncomplete = res; t.onerror = () => rej(t.error); });
 }
-function dbGetAll() {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, "readonly");
-    const req = tx.objectStore(STORE).getAll();
-    req.onsuccess = () => resolve(req.result || []);
-    req.onerror = () => reject(req.error);
-  });
+function getAll(store) {
+  return new Promise((res, rej) => { const r = tx(store, "readonly").getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error); });
 }
+const dbPutItem  = (r) => putRec(STORE, r);
+const dbPutBlock = (r) => putRec(BSTORE, r);
 
-/* ---------- утилиты цвета ---------- */
+/* ---------- утилиты цвета (без изменений) ---------- */
 function hex(n) { return n.toString(16).padStart(2, "0"); }
 function rgbToHex(r, g, b) { return "#" + hex(r) + hex(g) + hex(b); }
-function hexToRgb(h) {
-  return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
-}
-// Перцептивно взвешенное расстояние (redmean) — хорошо отделяет «близкие» цвета.
+function hexToRgb(h) { return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)]; }
 function colorDist(a, b) {
   const rm = (a[0] + b[0]) / 2;
-  const dr = a[0] - b[0], dg = a[1] - b[1], db_ = a[2] - b[2];
-  return Math.sqrt((2 + rm/256) * dr*dr + 4 * dg*dg + (2 + (255-rm)/256) * db_*db_);
+  const dr = a[0]-b[0], dg = a[1]-b[1], db_ = a[2]-b[2];
+  return Math.sqrt((2 + rm/256)*dr*dr + 4*dg*dg + (2 + (255-rm)/256)*db_*db_);
 }
-
-/* Доминирующий цвет: рисуем уменьшенную копию, квантуем по сетке,
-   берём самую частую корзину (без почти-прозрачных пикселей),
-   затем усредняем реальные пиксели этой корзины для точности. */
 function dominantColor(imgEl) {
   const MAX = 64;
   const ratio = Math.min(MAX / imgEl.naturalWidth, MAX / imgEl.naturalHeight, 1);
   const w = Math.max(1, Math.round(imgEl.naturalWidth * ratio));
   const h = Math.max(1, Math.round(imgEl.naturalHeight * ratio));
-  const cv = document.createElement("canvas");
-  cv.width = w; cv.height = h;
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
   const ctx = cv.getContext("2d", { willReadFrequently: true });
   ctx.drawImage(imgEl, 0, 0, w, h);
-  let data;
-  try { data = ctx.getImageData(0, 0, w, h).data; }
-  catch (e) { return "#888888"; }
-
-  const buckets = new Map(); // key -> {count, r, g, b}
+  let data; try { data = ctx.getImageData(0, 0, w, h).data; } catch (e) { return "#888888"; }
+  const buckets = new Map();
   for (let i = 0; i < data.length; i += 4) {
-    const a = data[i+3];
-    if (a < 125) continue;            // пропускаем прозрачное
+    if (data[i+3] < 125) continue;
     const r = data[i], g = data[i+1], b = data[i+2];
-    const key = (r >> 4) << 8 | (g >> 4) << 4 | (b >> 4); // 16 уровней на канал
+    const key = (r >> 4) << 8 | (g >> 4) << 4 | (b >> 4);
     let bk = buckets.get(key);
     if (!bk) { bk = { count: 0, r: 0, g: 0, b: 0 }; buckets.set(key, bk); }
     bk.count++; bk.r += r; bk.g += g; bk.b += b;
   }
   if (buckets.size === 0) return "#888888";
-
-  // Слегка понижаем вес почти-белых и почти-чёрных корзин (обычно фон),
-  // чтобы доминирующим стал содержательный цвет, но не убираем их совсем.
   let best = null, bestScore = -1;
   for (const bk of buckets.values()) {
-    const r = bk.r / bk.count, g = bk.g / bk.count, b = bk.b / bk.count;
-    const lum = (r + g + b) / 3;
-    let weight = 1;
-    if (lum > 240 || lum < 15) weight = 0.35;
+    const r = bk.r/bk.count, g = bk.g/bk.count, b = bk.b/bk.count;
+    const lum = (r+g+b)/3; let weight = (lum > 240 || lum < 15) ? 0.35 : 1;
     const score = bk.count * weight;
     if (score > bestScore) { bestScore = score; best = bk; }
   }
   return rgbToHex(Math.round(best.r/best.count), Math.round(best.g/best.count), Math.round(best.b/best.count));
 }
-
-/* Кластеризация доминирующих цветов в набор «чипов» фильтра. */
 function buildColorClusters() {
-  const THRESH = 60;            // порог объединения в один чип
-  const clusters = [];         // {rgb:[r,g,b], members:[hex...]}
+  const THRESH = 60; const clusters = [];
   for (const it of items) {
-    const rgb = hexToRgb(it.color);
-    let found = null;
-    for (const c of clusters) {
-      if (colorDist(rgb, c.rgb) < THRESH) { found = c; break; }
-    }
+    const rgb = hexToRgb(it.color); let found = null;
+    for (const c of clusters) if (colorDist(rgb, c.rgb) < THRESH) { found = c; break; }
     if (found) { found.members.push(it.color); found.sum = found.sum.map((v,i)=>v+rgb[i]); }
-    else { clusters.push({ rgb: rgb.slice(), members: [it.color], sum: rgb.slice() }); }
+    else clusters.push({ rgb: rgb.slice(), members: [it.color], sum: rgb.slice() });
   }
-  // центроид кластера = средний цвет участников
-  for (const c of clusters) {
-    c.rgb = c.sum.map(v => Math.round(v / c.members.length));
-    c.hex = rgbToHex(c.rgb[0], c.rgb[1], c.rgb[2]);
-  }
+  for (const c of clusters) { c.rgb = c.sum.map(v => Math.round(v/c.members.length)); c.hex = rgbToHex(c.rgb[0], c.rgb[1], c.rgb[2]); }
   clusters.sort((a,b) => b.members.length - a.members.length);
   return clusters;
 }
+
+/* ---------- координаты: экран <-> мир ---------- */
+function screenToWorld(sx, sy) { return { x: (sx - view.x) / view.zoom, y: (sy - view.y) / view.zoom }; }
+function applyView() {
+  document.getElementById("world").style.transform =
+    `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`;
+  document.getElementById("zoomLevel").textContent = Math.round(view.zoom * 100) + "%";
+  saveView();
+}
+function saveView() { try { localStorage.setItem("refboard.view", JSON.stringify(view)); } catch (e) {} }
+function loadView() {
+  try { const v = JSON.parse(localStorage.getItem("refboard.view")); if (v && isFinite(v.x)) Object.assign(view, v); } catch (e) {}
+}
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+/* размеры узла в координатах мира */
+function nodeW(it) { return it.w * it.scale; }
+function nodeH(it) { return it.h * it.scale; }
 
 /* ---------- загрузка файлов ---------- */
 function loadImageFromBlob(blob) {
@@ -478,183 +512,421 @@ function loadImageFromBlob(blob) {
   });
 }
 
-async function addFiles(fileList) {
+/* стартовая позиция новых картинок: каскадом от заданной мировой точки */
+function placeAround(centerWX, centerWY, index) {
+  const col = index % 4, row = Math.floor(index / 4);
+  return { x: centerWX - 600 + col * 320, y: centerWY - 240 + row * 280 };
+}
+
+async function addFiles(fileList, dropScreen) {
   const files = Array.from(fileList).filter(f => f.type.startsWith("image/"));
   if (!files.length) return;
-  const loading = document.getElementById("loading");
-  loading.classList.add("show");
+  const loading = document.getElementById("loading"); loading.classList.add("show");
+
+  // центр размещения — точка дропа или центр текущего вида
+  const c = dropScreen
+    ? screenToWorld(dropScreen.x, dropScreen.y)
+    : screenToWorld(window.innerWidth/2, window.innerHeight/2);
 
   let baseOrder = items.length ? Math.max(...items.map(i => i.order)) + 1 : 0;
+  let idx = 0;
   for (const file of files) {
     try {
-      const blob = file.slice(0, file.size, file.type); // нормализуем в Blob
+      const blob = file.slice(0, file.size, file.type);
       const { img, url } = await loadImageFromBlob(blob);
       const color = dominantColor(img);
       const id = (Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
-      const rec = { id, blob, color, tags: [], w: img.naturalWidth, h: img.naturalHeight, order: baseOrder++ };
-      await dbPut(rec);
+      const scale = Math.min(1, 300 / img.naturalWidth);   // стартовая ширина ~300px
+      const pos = placeAround(c.x, c.y, idx++);
+      const rec = { id, blob, color, tags: [], w: img.naturalWidth, h: img.naturalHeight,
+                    order: baseOrder++, x: pos.x, y: pos.y, scale };
+      await dbPutItem(rec);
       items.push(rec);
-      urls.set(id, url);            // переиспользуем уже созданный URL
-    } catch (e) {
-      console.warn("Пропускаю файл:", file.name, e);
-    }
+      urls.set(id, url);
+      const node = buildNode(rec);
+      applyBlockTags(rec, false);     // если попало в блок — сразу тег
+      document.getElementById("nodesLayer").appendChild(node);
+    } catch (e) { console.warn("Пропускаю файл:", file.name, e); }
   }
   loading.classList.remove("show");
-  render();
+  renderChips(); updateHint(); applyFilter();
 }
 
-/* ---------- фильтрация ---------- */
-function visibleItems() {
-  let list = items.slice().sort((a,b) => a.order - b.order);
-  const q = searchText.trim().toLowerCase();
-  if (q) list = list.filter(it => it.tags.some(t => t.toLowerCase().includes(q)));
-  if (activeTag) list = list.filter(it => it.tags.includes(activeTag));
-  if (activeColor) {
-    const target = hexToRgb(activeColor);
-    list = list.filter(it => colorDist(hexToRgb(it.color), target) < 60);
+/* ---------- блоки: членство и авто-теги ---------- */
+function itemCenter(it) { return { x: it.x + nodeW(it)/2, y: it.y + nodeH(it)/2 }; }
+function blocksContaining(it) {
+  const c = itemCenter(it);
+  return blocks.filter(b => c.x >= b.x && c.x <= b.x + b.w && c.y >= b.y && c.y <= b.y + b.h);
+}
+function itemsInBlock(b) {
+  return items.filter(it => { const c = itemCenter(it); return c.x >= b.x && c.x <= b.x + b.w && c.y >= b.y && c.y <= b.y + b.h; });
+}
+/* картинка внутри блока получает его имя тегом (блок → тег) */
+function applyBlockTags(it, persist = true) {
+  const bs = blocksContaining(it);
+  let changed = false;
+  for (const b of bs) if (!it.tags.includes(b.name)) { it.tags.push(b.name); changed = true; }
+  if (changed && persist) dbPutItem(it);
+  if (changed) { refreshNodeTags(it); }
+  return changed;
+}
+
+/* ---------- построение DOM узла-картинки ---------- */
+function buildNode(it) {
+  const node = document.createElement("div");
+  node.className = "node"; node.dataset.id = it.id;
+  positionNode(node, it);
+  node.style.zIndex = it.order + 1;
+  zCounter = Math.max(zCounter, it.order + 1);
+
+  const img = document.createElement("img");
+  img.src = urls.get(it.id); img.alt = it.tags.join(", "); img.draggable = false;
+  node.appendChild(img);
+
+  const sw = document.createElement("div"); sw.className = "swatch"; sw.style.background = it.color; node.appendChild(sw);
+
+  const rm = document.createElement("button"); rm.className = "nremove"; rm.innerHTML = "×"; rm.title = "Удалить";
+  rm.addEventListener("pointerdown", e => e.stopPropagation());
+  rm.onclick = (e) => { e.stopPropagation(); removeItem(it.id); };
+  node.appendChild(rm);
+
+  const tg = document.createElement("div"); tg.className = "ntags"; node.appendChild(tg);
+  renderNodeTags(tg, it);
+
+  const h = document.createElement("div"); h.className = "handle"; h.title = "Масштаб"; node.appendChild(h);
+
+  attachNodeInteractions(node, it, h);
+  return node;
+}
+function positionNode(node, it) {
+  node.style.left = it.x + "px"; node.style.top = it.y + "px"; node.style.width = nodeW(it) + "px";
+}
+function renderNodeTags(tg, it) {
+  tg.innerHTML = "";
+  for (const t of it.tags) { const s = document.createElement("span"); s.textContent = t; tg.appendChild(s); }
+}
+function refreshNodeTags(it) {
+  const node = nodeEl(it.id); if (!node) return;
+  renderNodeTags(node.querySelector(".ntags"), it);
+}
+function nodeEl(id) { return document.querySelector(`.node[data-id="${id}"]`); }
+
+/* ---------- взаимодействие с узлом (drag + resize + select + dblclick) ---------- */
+function attachNodeInteractions(node, it, handle) {
+  let mode = null, sx = 0, sy = 0, startX = 0, startY = 0, startScale = 1, startW = 0, moved = false;
+
+  node.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    selectNode(it.id);
+    bringToFront(it);
+    mode = "drag"; moved = false;
+    sx = e.clientX; sy = e.clientY; startX = it.x; startY = it.y;
+    node.classList.add("dragging");
+    node.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    selectNode(it.id); bringToFront(it);
+    mode = "resize"; moved = false;
+    sx = e.clientX; sy = e.clientY; startScale = it.scale; startW = nodeW(it);
+    node.setPointerCapture(e.pointerId);
+  });
+  node.addEventListener("pointermove", (e) => {
+    if (!mode) return;
+    const dx = (e.clientX - sx) / view.zoom, dy = (e.clientY - sy) / view.zoom;
+    if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 3) moved = true;
+    if (mode === "drag") {
+      it.x = startX + dx; it.y = startY + dy;
+      node.style.left = it.x + "px"; node.style.top = it.y + "px";
+    } else if (mode === "resize") {
+      const newW = Math.max(40, startW + dx);
+      it.scale = clamp(newW / it.w, 0.02, 20);
+      node.style.width = nodeW(it) + "px";
+    }
+  });
+  const finish = (e) => {
+    if (!mode) return;
+    const wasResize = mode === "resize";
+    node.classList.remove("dragging"); mode = null;
+    try { node.releasePointerCapture(e.pointerId); } catch (_) {}
+    if (moved) { dbPutItem(it); if (!wasResize) { applyBlockTags(it); renderChips(); } updateBlockCounts(); }
+  };
+  node.addEventListener("pointerup", finish);
+  node.addEventListener("pointercancel", finish);
+  node.addEventListener("dblclick", (e) => { e.stopPropagation(); openLightbox(it.id); });
+}
+function selectNode(id) {
+  if (selectedId) { const p = nodeEl(selectedId); if (p) p.classList.remove("selected"); }
+  selectedId = id;
+  const n = nodeEl(id); if (n) n.classList.add("selected");
+}
+function deselect() { if (selectedId) { const p = nodeEl(selectedId); if (p) p.classList.remove("selected"); } selectedId = null; }
+function bringToFront(it) {
+  it.order = ++zCounter;
+  const n = nodeEl(it.id); if (n) n.style.zIndex = it.order + 1;
+  dbPutItem(it);
+}
+
+/* ---------- блоки: DOM ---------- */
+function buildBlock(b) {
+  const el = document.createElement("div");
+  el.className = "block"; el.dataset.id = b.id;
+  positionBlock(el, b);
+
+  const title = document.createElement("div"); title.className = "btitle";
+  title.innerHTML = `<span class="dot"></span><span class="name"></span><span class="bcount"></span><button class="bdel" title="Удалить блок">×</button>`;
+  title.querySelector(".name").textContent = b.name;
+  el.appendChild(title);
+
+  const bh = document.createElement("div"); bh.className = "bhandle"; bh.title = "Размер блока"; el.appendChild(bh);
+
+  title.querySelector(".bdel").addEventListener("pointerdown", e => e.stopPropagation());
+  title.querySelector(".bdel").onclick = (e) => { e.stopPropagation(); removeBlock(b.id); };
+
+  attachBlockInteractions(el, b, title, bh);
+  return el;
+}
+function positionBlock(el, b) {
+  el.style.left = b.x + "px"; el.style.top = b.y + "px";
+  el.style.width = b.w + "px"; el.style.height = b.h + "px";
+}
+function blockEl(id) { return document.querySelector(`.block[data-id="${id}"]`); }
+function updateBlockCounts() {
+  for (const b of blocks) {
+    const el = blockEl(b.id); if (!el) continue;
+    el.querySelector(".bcount").textContent = "· " + itemsInBlock(b).length;
   }
-  return list;
 }
 
-/* ---------- рендер ---------- */
-function render() {
-  renderToolbar();
-  renderTagChips();
-  renderColorChips();
-  renderGrid();
+function attachBlockInteractions(el, b, title, handle) {
+  let mode = null, sx = 0, sy = 0, startX = 0, startY = 0, startW = 0, startH = 0, moved = false, carried = [];
+
+  title.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    mode = "drag"; moved = false;
+    sx = e.clientX; sy = e.clientY; startX = b.x; startY = b.y;
+    carried = itemsInBlock(b).map(it => ({ it, ox: it.x, oy: it.y }));  // тянем содержимое вместе
+    el.classList.add("dragging");
+    title.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    mode = "resize"; moved = false;
+    sx = e.clientX; sy = e.clientY; startW = b.w; startH = b.h;
+    handle.setPointerCapture(e.pointerId);
+  });
+  const move = (e) => {
+    if (!mode) return;
+    const dx = (e.clientX - sx) / view.zoom, dy = (e.clientY - sy) / view.zoom;
+    if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 3) moved = true;
+    if (mode === "drag") {
+      b.x = startX + dx; b.y = startY + dy;
+      el.style.left = b.x + "px"; el.style.top = b.y + "px";
+      for (const c of carried) {
+        c.it.x = c.ox + dx; c.it.y = c.oy + dy;
+        const n = nodeEl(c.it.id); if (n) { n.style.left = c.it.x + "px"; n.style.top = c.it.y + "px"; }
+      }
+    } else {
+      b.w = Math.max(120, startW + dx); b.h = Math.max(90, startH + dy);
+      el.style.width = b.w + "px"; el.style.height = b.h + "px";
+    }
+  };
+  const finish = (e) => {
+    if (!mode) return;
+    const wasDrag = mode === "drag";
+    el.classList.remove("dragging"); mode = null;
+    try { (wasDrag ? title : handle).releasePointerCapture(e.pointerId); } catch (_) {}
+    if (moved) {
+      dbPutBlock(b);
+      if (wasDrag) for (const c of carried) dbPutItem(c.it);
+      // пересчёт членства/тегов: всё, что теперь внутри, получает тег
+      for (const it of itemsInBlock(b)) applyBlockTags(it);
+      renderChips(); updateBlockCounts(); applyFilter();
+    }
+  };
+  title.addEventListener("pointermove", move);
+  title.addEventListener("pointerup", finish);
+  title.addEventListener("pointercancel", finish);
+  handle.addEventListener("pointermove", move);
+  handle.addEventListener("pointerup", finish);
+  handle.addEventListener("pointercancel", finish);
 }
 
-function renderToolbar() {
-  const has = items.length > 0;
-  document.getElementById("clearAll").classList.toggle("hidden", !has);
+async function createBlock(name, wx, wy, w = 640, h = 440) {
+  const id = "b_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const b = { id, name, x: wx, y: wy, w, h, z: 0 };
+  blocks.push(b);
+  await dbPutBlock(b);
+  document.getElementById("blocksLayer").appendChild(buildBlock(b));
+  updateBlockCounts();
+  return b;
+}
+async function removeBlock(id) {
+  // удаляем только рамку; картинки и их теги остаются
+  await delRec(BSTORE, id);
+  blocks = blocks.filter(b => b.id !== id);
+  const el = blockEl(id); if (el) el.remove();
 }
 
-function renderTagChips() {
-  const block = document.getElementById("tagBlock");
-  const wrap = document.getElementById("tagChips");
+/* ---------- тег → блок: собрать картинки с тегом в новый блок ---------- */
+async function createBlockFromTag(tag) {
+  const members = items.filter(it => it.tags.includes(tag));
+  if (!members.length) return;
+  const c = screenToWorld(window.innerWidth/2, window.innerHeight/2);
+  const cols = Math.ceil(Math.sqrt(members.length));
+  const cell = 300, gap = 24, pad = 30, titleSpace = 10;
+  const rows = Math.ceil(members.length / cols);
+  const w = pad*2 + cols*cell + (cols-1)*gap;
+  const h = pad*2 + rows*cell + (rows-1)*gap + titleSpace;
+  const bx = c.x - w/2, by = c.y - h/2;
+  const b = await createBlock(tag, bx, by, w, h);
+
+  members.forEach((it, i) => {
+    const col = i % cols, row = Math.floor(i / cols);
+    it.scale = clamp((cell) / it.w, 0.02, 20);     // вписать по ширине ячейки
+    it.x = bx + pad + col * (cell + gap);
+    it.y = by + pad + titleSpace + row * (cell + gap);
+    const n = nodeEl(it.id);
+    if (n) { n.style.left = it.x + "px"; n.style.top = it.y + "px"; n.style.width = nodeW(it) + "px"; }
+    dbPutItem(it);
+  });
+  updateBlockCounts();
+  fitTo(bx, by, w, h);
+}
+
+/* ---------- удаление картинки ---------- */
+async function removeItem(id) {
+  await delRec(STORE, id);
+  const u = urls.get(id); if (u) { URL.revokeObjectURL(u); urls.delete(id); }
+  items = items.filter(it => it.id !== id);
+  const n = nodeEl(id); if (n) n.remove();
+  if (activeTag && !items.some(it => it.tags.includes(activeTag))) activeTag = null;
+  renderChips(); updateBlockCounts(); updateHint(); applyFilter();
+}
+
+/* ---------- фильтры (на холсте — гасим несоответствующие) ---------- */
+function matches(it) {
+  const q = searchText.trim().toLowerCase();
+  if (q && !it.tags.some(t => t.toLowerCase().includes(q))) return false;
+  if (activeTag && !it.tags.includes(activeTag)) return false;
+  if (activeColor) { const t = hexToRgb(activeColor); if (colorDist(hexToRgb(it.color), t) >= 60) return false; }
+  return true;
+}
+function applyFilter() {
+  const filtering = !!(searchText.trim() || activeTag || activeColor);
+  for (const it of items) {
+    const n = nodeEl(it.id); if (!n) continue;
+    n.classList.toggle("dim", filtering && !matches(it));
+  }
+}
+
+/* ---------- чипы тегов и цветов ---------- */
+function renderChips() {
+  // теги
+  const tagCard = document.getElementById("tagCard");
+  const tagWrap = document.getElementById("tagChips");
   const counts = new Map();
   for (const it of items) for (const t of it.tags) counts.set(t, (counts.get(t)||0)+1);
   const tags = Array.from(counts.keys()).sort((a,b)=>a.localeCompare(b,'ru'));
-  if (!tags.length) { block.classList.add("hidden"); wrap.innerHTML = ""; return; }
-  block.classList.remove("hidden");
-  wrap.innerHTML = "";
-  for (const t of tags) {
-    const chip = document.createElement("button");
-    chip.className = "tag-chip" + (activeTag === t ? " active" : "");
-    chip.innerHTML = escapeHtml(t) + `<span class="cnt">${counts.get(t)}</span>`;
-    chip.onclick = () => { activeTag = (activeTag === t) ? null : t; render(); };
-    wrap.appendChild(chip);
-  }
-}
-
-function renderColorChips() {
-  const block = document.getElementById("colorBlock");
-  const wrap = document.getElementById("colorChips");
-  if (!items.length) { block.classList.add("hidden"); wrap.innerHTML = ""; return; }
-  const clusters = buildColorClusters();
-  block.classList.remove("hidden");
-  wrap.innerHTML = "";
-  for (const c of clusters) {
-    const chip = document.createElement("button");
-    chip.className = "color-chip" + (activeColor === c.hex ? " active" : "");
-    chip.style.background = c.hex;
-    chip.title = c.hex + " · " + c.members.length + " шт.";
-    chip.onclick = () => { activeColor = (activeColor === c.hex) ? null : c.hex; render(); };
-    wrap.appendChild(chip);
-  }
-}
-
-function renderGrid() {
-  const grid = document.getElementById("grid");
-  const empty = document.getElementById("empty");
-  const count = document.getElementById("count");
-  const list = visibleItems();
-
-  count.textContent = "";
-  if (items.length) {
-    const showingAll = list.length === items.length;
-    count.innerHTML = showingAll
-      ? `На доске <b>${items.length}</b> ${plural(items.length)}`
-      : `Показано <b>${list.length}</b> из <b>${items.length}</b>`;
-  }
-
-  grid.innerHTML = "";
-  if (!items.length) {
-    empty.classList.remove("hidden");
-    empty.textContent = "Доска пуста — загрузите свои первые референсы выше.";
-    return;
-  }
-  if (!list.length) {
-    empty.classList.remove("hidden");
-    empty.textContent = "Ничего не найдено по фильтру.";
-    return;
-  }
-  empty.classList.add("hidden");
-
-  for (const it of list) {
-    const card = document.createElement("div");
-    card.className = "card";
-
-    const img = document.createElement("img");
-    img.src = urls.get(it.id);
-    img.alt = it.tags.join(", ");
-    img.loading = "lazy";
-    card.appendChild(img);
-
-    const sw = document.createElement("div");
-    sw.className = "swatch";
-    sw.style.background = it.color;
-    card.appendChild(sw);
-
-    const rm = document.createElement("button");
-    rm.className = "remove";
-    rm.innerHTML = "×";
-    rm.title = "Удалить";
-    rm.onclick = (e) => { e.stopPropagation(); removeItem(it.id); };
-    card.appendChild(rm);
-
-    if (it.tags.length) {
-      const tg = document.createElement("div");
-      tg.className = "tags";
-      for (const t of it.tags) {
-        const s = document.createElement("span");
-        s.textContent = t;
-        tg.appendChild(s);
-      }
-      card.appendChild(tg);
+  if (!tags.length) { tagCard.classList.add("hidden"); tagWrap.innerHTML = ""; }
+  else {
+    tagCard.classList.remove("hidden"); tagWrap.innerHTML = "";
+    for (const t of tags) {
+      const chip = document.createElement("button");
+      chip.className = "tag-chip" + (activeTag === t ? " active" : "");
+      chip.innerHTML = escapeHtml(t) + `<span class="cnt">${counts.get(t)}</span>`;
+      chip.onclick = () => { activeTag = (activeTag === t) ? null : t; renderChips(); applyFilter(); };
+      tagWrap.appendChild(chip);
     }
-
-    card.onclick = () => openLightbox(it.id);
-    grid.appendChild(card);
+  }
+  // цвета
+  const colorCard = document.getElementById("colorCard");
+  const colorWrap = document.getElementById("colorChips");
+  if (!items.length) { colorCard.classList.add("hidden"); colorWrap.innerHTML = ""; }
+  else {
+    const clusters = buildColorClusters();
+    colorCard.classList.remove("hidden"); colorWrap.innerHTML = "";
+    for (const c of clusters) {
+      const chip = document.createElement("button");
+      chip.className = "color-chip" + (activeColor === c.hex ? " active" : "");
+      chip.style.background = c.hex; chip.title = c.hex + " · " + c.members.length + " шт.";
+      chip.onclick = () => { activeColor = (activeColor === c.hex) ? null : c.hex; renderChips(); applyFilter(); };
+      colorWrap.appendChild(chip);
+    }
   }
 }
+function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function updateHint() { document.getElementById("hint").classList.toggle("hidden", items.length > 0 || blocks.length > 0); }
 
-function plural(n) {
-  const a = n % 10, b = n % 100;
-  if (a === 1 && b !== 11) return "картинка";
-  if (a >= 2 && a <= 4 && (b < 10 || b >= 20)) return "картинки";
-  return "картинок";
-}
-function escapeHtml(s) {
-  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---------- холст: пан и зум ---------- */
+function wireCanvas() {
+  const stage = document.getElementById("stage");
+
+  stage.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const factor = Math.exp(-e.deltaY * 0.0015);
+    const wx = (e.clientX - view.x) / view.zoom;
+    const wy = (e.clientY - view.y) / view.zoom;
+    view.zoom = clamp(view.zoom * factor, 0.05, 8);
+    view.x = e.clientX - wx * view.zoom;
+    view.y = e.clientY - wy * view.zoom;
+    applyView();
+  }, { passive: false });
+
+  let panning = false, psx = 0, psy = 0, pvx = 0, pvy = 0;
+  stage.addEventListener("pointerdown", (e) => {
+    // пан только при клике по пустому холсту (или средняя кнопка где угодно)
+    const onEmpty = (e.target === stage || e.target.id === "world" || e.target.id === "blocksLayer" || e.target.id === "nodesLayer");
+    if (e.button === 1 || (e.button === 0 && onEmpty)) {
+      panning = true; psx = e.clientX; psy = e.clientY; pvx = view.x; pvy = view.y;
+      stage.classList.add("panning"); stage.setPointerCapture(e.pointerId);
+      if (e.button === 0 && onEmpty) deselect();
+    }
+  });
+  stage.addEventListener("pointermove", (e) => {
+    if (!panning) return;
+    view.x = pvx + (e.clientX - psx); view.y = pvy + (e.clientY - psy);
+    applyView();
+  });
+  const endPan = (e) => { if (panning) { panning = false; stage.classList.remove("panning"); try { stage.releasePointerCapture(e.pointerId); } catch (_) {} } };
+  stage.addEventListener("pointerup", endPan);
+  stage.addEventListener("pointercancel", endPan);
 }
 
-/* ---------- удаление одной картинки ---------- */
-async function removeItem(id) {
-  await dbDelete(id);
-  const u = urls.get(id);
-  if (u) { URL.revokeObjectURL(u); urls.delete(id); }
-  items = items.filter(it => it.id !== id);
-  // если активные фильтры опустели — сбросим
-  if (activeTag && !items.some(it => it.tags.includes(activeTag))) activeTag = null;
-  render();
+function zoomButton(factor) {
+  const cx = window.innerWidth/2, cy = window.innerHeight/2;
+  const wx = (cx - view.x)/view.zoom, wy = (cy - view.y)/view.zoom;
+  view.zoom = clamp(view.zoom * factor, 0.05, 8);
+  view.x = cx - wx*view.zoom; view.y = cy - wy*view.zoom;
+  applyView();
+}
+/* вписать прямоугольник мира в экран */
+function fitTo(x, y, w, h, padding = 80) {
+  const sw = window.innerWidth - padding*2, sh = window.innerHeight - padding*2;
+  const zoom = clamp(Math.min(sw / w, sh / h), 0.05, 8);
+  view.zoom = zoom;
+  view.x = window.innerWidth/2 - (x + w/2) * zoom;
+  view.y = window.innerHeight/2 - (y + h/2) * zoom;
+  applyView();
+}
+function fitAll() {
+  const all = [];
+  for (const it of items) all.push({ x: it.x, y: it.y, w: nodeW(it), h: nodeH(it) });
+  for (const b of blocks) all.push({ x: b.x, y: b.y, w: b.w, h: b.h });
+  if (!all.length) { view.zoom = 1; view.x = window.innerWidth/2; view.y = window.innerHeight/2; applyView(); return; }
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const r of all) { minX = Math.min(minX, r.x); minY = Math.min(minY, r.y); maxX = Math.max(maxX, r.x+r.w); maxY = Math.max(maxY, r.y+r.h); }
+  fitTo(minX, minY, maxX - minX, maxY - minY);
 }
 
 /* ---------- лайтбокс ---------- */
 let lbId = null;
 function openLightbox(id) {
-  const it = items.find(i => i.id === id);
-  if (!it) return;
+  const it = items.find(i => i.id === id); if (!it) return;
   lbId = id;
   document.getElementById("lbImg").src = urls.get(id);
   document.getElementById("lbSwatch").style.background = it.color;
@@ -672,80 +944,126 @@ function closeLightbox() {
 }
 function renderLbTags() {
   const it = items.find(i => i.id === lbId);
-  const wrap = document.getElementById("lbTags");
-  wrap.innerHTML = "";
-  if (!it || !it.tags.length) {
-    wrap.innerHTML = '<span class="none">Пока нет тегов</span>';
-    return;
-  }
+  const wrap = document.getElementById("lbTags"); wrap.innerHTML = "";
+  if (!it || !it.tags.length) { wrap.innerHTML = '<span class="none">Пока нет тегов</span>'; return; }
   for (const t of it.tags) {
-    const el = document.createElement("span");
-    el.className = "t";
+    const el = document.createElement("span"); el.className = "t";
     el.innerHTML = escapeHtml(t) + ' <button title="Убрать тег">×</button>';
     el.querySelector("button").onclick = () => removeTag(t);
     wrap.appendChild(el);
   }
 }
 async function addTagsFromInput(raw) {
-  const it = items.find(i => i.id === lbId);
-  if (!it) return;
+  const it = items.find(i => i.id === lbId); if (!it) return;
   const parts = raw.split(",").map(s => s.trim()).filter(Boolean);
   let changed = false;
-  for (const p of parts) {
-    if (!it.tags.includes(p)) { it.tags.push(p); changed = true; }
-  }
-  if (changed) { await dbPut(it); renderLbTags(); renderTagChips(); renderGrid(); }
+  for (const p of parts) if (!it.tags.includes(p)) { it.tags.push(p); changed = true; }
+  if (changed) { await dbPutItem(it); renderLbTags(); refreshNodeTags(it); renderChips(); applyFilter(); }
 }
 async function removeTag(t) {
-  const it = items.find(i => i.id === lbId);
-  if (!it) return;
+  const it = items.find(i => i.id === lbId); if (!it) return;
   it.tags = it.tags.filter(x => x !== t);
-  await dbPut(it);
+  await dbPutItem(it);
   if (activeTag === t && !items.some(i => i.tags.includes(t))) activeTag = null;
-  renderLbTags(); renderTagChips(); renderGrid();
+  renderLbTags(); refreshNodeTags(it); renderChips(); applyFilter();
 }
 
 /* ---------- очистка доски ---------- */
 function askClear() { document.getElementById("confirm").classList.add("open"); }
 function hideClear() { document.getElementById("confirm").classList.remove("open"); }
 async function doClear() {
-  await dbClear();
+  await clearStore(STORE); await clearStore(BSTORE);
   for (const u of urls.values()) URL.revokeObjectURL(u);
-  urls.clear();
-  items = [];
+  urls.clear(); items = []; blocks = [];
+  document.getElementById("nodesLayer").innerHTML = "";
+  document.getElementById("blocksLayer").innerHTML = "";
   activeTag = null; activeColor = null; searchText = "";
   document.getElementById("searchInput").value = "";
-  document.getElementById("searchClear").style.display = "none";
-  hideClear();
-  render();
+  hideClear(); renderChips(); updateHint(); applyFilter();
 }
 
-/* ---------- события ---------- */
+/* ---------- модалки: prompt и выбор тега ---------- */
+function promptModal(title, sub, def, okLabel) {
+  return new Promise((resolve) => {
+    const m = document.getElementById("promptModal");
+    document.getElementById("promptTitle").textContent = title;
+    document.getElementById("promptSub").textContent = sub;
+    const inp = document.getElementById("promptInput");
+    inp.value = def || "";
+    document.getElementById("promptOk").textContent = okLabel || "Создать";
+    m.classList.add("open");
+    setTimeout(() => { inp.focus(); inp.select(); }, 40);
+    const ok = () => { cleanup(); resolve(inp.value.trim() || null); };
+    const cancel = () => { cleanup(); resolve(null); };
+    function key(e) { if (e.key === "Enter") ok(); else if (e.key === "Escape") cancel(); }
+    function cleanup() {
+      m.classList.remove("open");
+      document.getElementById("promptOk").onclick = null;
+      document.getElementById("promptCancel").onclick = null;
+      inp.removeEventListener("keydown", key);
+    }
+    document.getElementById("promptOk").onclick = ok;
+    document.getElementById("promptCancel").onclick = cancel;
+    inp.addEventListener("keydown", key);
+  });
+}
+function openTagPicker() {
+  const counts = new Map();
+  for (const it of items) for (const t of it.tags) counts.set(t, (counts.get(t)||0)+1);
+  const wrap = document.getElementById("pickTags"); wrap.innerHTML = "";
+  if (!counts.size) { wrap.innerHTML = '<span class="empty">Пока нет тегов. Создайте блок или добавьте теги картинкам.</span>'; }
+  else {
+    for (const [t, n] of Array.from(counts).sort((a,b)=>a[0].localeCompare(b[0],'ru'))) {
+      const chip = document.createElement("button");
+      chip.className = "tag-chip";
+      chip.innerHTML = escapeHtml(t) + `<span class="cnt">${n}</span>`;
+      chip.onclick = () => { closePick(); createBlockFromTag(t); };
+      wrap.appendChild(chip);
+    }
+  }
+  document.getElementById("pickModal").classList.add("open");
+}
+function closePick() { document.getElementById("pickModal").classList.remove("open"); }
+
+/* ---------- события UI ---------- */
 function wireEvents() {
-  const dz = document.getElementById("dropzone");
+  wireCanvas();
+
   const fi = document.getElementById("fileInput");
-  dz.onclick = () => fi.click();
+  document.getElementById("addBtn").onclick = () => fi.click();
   fi.onchange = () => { addFiles(fi.files); fi.value = ""; };
 
-  ["dragenter","dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("drag"); }));
-  ["dragleave","drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("drag"); }));
-  dz.addEventListener("drop", e => { if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files); });
-  // позволим бросать файлы на всю страницу
-  window.addEventListener("dragover", e => e.preventDefault());
+  // drag-and-drop файлов на всю страницу
+  const overlay = document.getElementById("dropOverlay");
+  let dragDepth = 0;
+  window.addEventListener("dragenter", e => { if (e.dataTransfer && Array.from(e.dataTransfer.types).includes("Files")) { e.preventDefault(); dragDepth++; overlay.classList.add("show"); } });
+  window.addEventListener("dragover", e => { e.preventDefault(); });
+  window.addEventListener("dragleave", e => { dragDepth = Math.max(0, dragDepth-1); if (!dragDepth) overlay.classList.remove("show"); });
   window.addEventListener("drop", e => {
-    e.preventDefault();
-    if (e.target.closest("#dropzone")) return;
-    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+    e.preventDefault(); dragDepth = 0; overlay.classList.remove("show");
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length)
+      addFiles(e.dataTransfer.files, { x: e.clientX, y: e.clientY });
   });
 
+  document.getElementById("newBlock").onclick = async () => {
+    const name = await promptModal("Новый блок", "Имя блока станет тегом для картинок внутри него.", "", "Создать");
+    if (!name) return;
+    const c = screenToWorld(window.innerWidth/2, window.innerHeight/2);
+    const b = await createBlock(name, c.x - 320, c.y - 220);
+    // если поверх уже лежат картинки — протегируем
+    for (const it of itemsInBlock(b)) applyBlockTags(it);
+    renderChips(); updateBlockCounts(); updateHint();
+  };
+  document.getElementById("blockFromTag").onclick = openTagPicker;
+  document.getElementById("pickCancel").onclick = closePick;
+  document.getElementById("pickModal").addEventListener("click", e => { if (e.target.id === "pickModal") closePick(); });
+
+  document.getElementById("zoomIn").onclick = () => zoomButton(1.2);
+  document.getElementById("zoomOut").onclick = () => zoomButton(1/1.2);
+  document.getElementById("fitAll").onclick = fitAll;
+
   const si = document.getElementById("searchInput");
-  const sc = document.getElementById("searchClear");
-  si.addEventListener("input", () => {
-    searchText = si.value;
-    sc.style.display = si.value ? "block" : "none";
-    render();
-  });
-  sc.onclick = () => { si.value = ""; searchText = ""; sc.style.display = "none"; render(); si.focus(); };
+  si.addEventListener("input", () => { searchText = si.value; applyFilter(); });
 
   document.getElementById("clearAll").onclick = askClear;
   document.getElementById("confirmNo").onclick = hideClear;
@@ -757,35 +1075,64 @@ function wireEvents() {
   document.getElementById("lbDelete").onclick = async () => { const id = lbId; closeLightbox(); await removeItem(id); };
 
   const ti = document.getElementById("lbTagInput");
-  ti.addEventListener("keydown", e => {
-    if (e.key === "Enter") { e.preventDefault(); const v = ti.value; ti.value = ""; addTagsFromInput(v); }
-  });
+  ti.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const v = ti.value; ti.value = ""; addTagsFromInput(v); } });
   ti.addEventListener("blur", () => { if (ti.value.trim()) { const v = ti.value; ti.value = ""; addTagsFromInput(v); } });
 
   document.addEventListener("keydown", e => {
+    const typing = /input|textarea/i.test(document.activeElement.tagName);
     if (e.key === "Escape") {
       if (document.getElementById("confirm").classList.contains("open")) hideClear();
+      else if (document.getElementById("pickModal").classList.contains("open")) closePick();
       else if (lbId) closeLightbox();
-    }
+      else deselect();
+    } else if ((e.key === "Delete" || e.key === "Backspace") && selectedId && !typing && !lbId) {
+      e.preventDefault(); removeItem(selectedId);
+    } else if (e.key === "0" && !typing) { fitAll(); }
   });
+
+  window.addEventListener("beforeunload", saveView);
 }
 
 /* ---------- старт ---------- */
 async function init() {
+  loadView();
   wireEvents();
+  applyView();
   try {
     db = await openDB();
-    const recs = await dbGetAll();
-    items = recs;
-    for (const it of items) {
+    items = await getAll(STORE);
+    blocks = await getAll(BSTORE);
+
+    // миграция со старой masonry-версии: у картинок может не быть x/y/scale
+    let needLayout = items.filter(it => typeof it.x !== "number");
+    items.forEach((it, i) => {
       if (!Array.isArray(it.tags)) it.tags = [];
       urls.set(it.id, URL.createObjectURL(it.blob));
+    });
+    if (needLayout.length) {
+      needLayout.forEach((it, i) => {
+        const col = i % 5, row = Math.floor(i / 5);
+        it.scale = Math.min(1, 300 / it.w);
+        it.x = col * 340; it.y = row * 320;
+        dbPutItem(it);
+      });
     }
+    items.sort((a,b) => a.order - b.order);
+
+    const blocksLayer = document.getElementById("blocksLayer");
+    for (const b of blocks) blocksLayer.appendChild(buildBlock(b));
+    const nodesLayer = document.getElementById("nodesLayer");
+    for (const it of items) nodesLayer.appendChild(buildNode(it));
+
+    updateBlockCounts();
+    renderChips();
+    updateHint();
+    applyFilter();
+    if (needLayout.length) fitAll();
   } catch (e) {
     console.error("Не удалось открыть хранилище:", e);
   }
-  render();
-  window.__refboardReady = true;   // флаг для автотестов
+  window.__refboardReady = true;
 }
 
 init();

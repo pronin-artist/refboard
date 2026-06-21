@@ -5,3 +5,4 @@ __pycache__/
 .claude/
 shot_*.png
 test_stderr.log
+repro_drop.py

@@ -512,10 +512,16 @@ function loadImageFromBlob(blob) {
   });
 }
 
-/* стартовая позиция новых картинок: каскадом от заданной мировой точки */
-function placeAround(centerWX, centerWY, index) {
-  const col = index % 4, row = Math.floor(index / 4);
-  return { x: centerWX - 600 + col * 320, y: centerWY - 240 + row * 280 };
+/* положение новой картинки: сетка, отцентрованная по точке дропа, чтобы
+   одиночная картинка ложилась центром ровно под курсор, а пачка — вокруг него */
+function placeCentered(centerWX, centerWY, index, total, nodeW, nodeH) {
+  const cols = Math.min(total, 4);
+  const rows = Math.ceil(total / cols);
+  const STEP = 330;
+  const col = index % cols, row = Math.floor(index / cols);
+  const gx = centerWX + (col - (cols - 1) / 2) * STEP;
+  const gy = centerWY + (row - (rows - 1) / 2) * STEP;
+  return { x: gx - nodeW / 2, y: gy - nodeH / 2 };
 }
 
 async function addFiles(fileList, dropScreen) {
@@ -537,7 +543,7 @@ async function addFiles(fileList, dropScreen) {
       const color = dominantColor(img);
       const id = (Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
       const scale = Math.min(1, 300 / img.naturalWidth);   // стартовая ширина ~300px
-      const pos = placeAround(c.x, c.y, idx++);
+      const pos = placeCentered(c.x, c.y, idx++, files.length, img.naturalWidth * scale, img.naturalHeight * scale);
       const rec = { id, blob, color, tags: [], w: img.naturalWidth, h: img.naturalHeight,
                     order: baseOrder++, x: pos.x, y: pos.y, scale };
       await dbPutItem(rec);
